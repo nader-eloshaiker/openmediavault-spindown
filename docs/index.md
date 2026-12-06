@@ -7,9 +7,6 @@ description: >-
 image: /images/banner.png
 ---
 
-[Download the latest release](https://github.com/nader-eloshaiker/openmediavault-spindown/releases/latest){: .btn }
-[Source on GitHub](https://github.com/nader-eloshaiker/openmediavault-spindown){: .btn }
-
 [OpenMediaVault](https://www.openmediavault.org/) (OMV) lets you set a
 *Spindown time* for each disk in **Storage › Disks**. It hands that time
 to the disk, and the disk is meant to go to sleep by itself once it has
@@ -151,3 +148,4 @@ drives](https://medium.com/@nader.eloshaiker/your-nas-disks-never-spin-down-a-fr
 ## License
 
 Free and open source, GPL-3.0-or-later.
+[Source on GitHub](https://github.com/nader-eloshaiker/openmediavault-spindown).
