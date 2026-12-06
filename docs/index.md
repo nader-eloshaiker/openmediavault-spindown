@@ -7,8 +7,6 @@ description: >-
 image: /images/banner.png
 ---
 
-# Make idle hard disks sleep in OpenMediaVault
-
 [Download the latest release](https://github.com/nader-eloshaiker/openmediavault-spindown/releases/latest){: .btn }
 [Source on GitHub](https://github.com/nader-eloshaiker/openmediavault-spindown){: .btn }
 
@@ -69,7 +67,8 @@ instead: download it to the NAS and, as root, run
 The plugin only helps when nothing is using the disk. If the Spin down
 page shows a disk that never stays idle for its spindown time, something is
 reading or writing it: Docker containers or apps with data on that disk,
-media servers scanning libraries, clients browsing shares, or ZFS with
+a download folder that torrent or Usenet apps write to, media servers
+scanning libraries, clients browsing shares, or ZFS with
 `atime=on`. Move busy app data to an SSD, and keep the hard disks for
 bulk storage.
 
@@ -134,7 +133,8 @@ for it, or *Never*.
 
 ### Which versions of OpenMediaVault does it work with?
 
-OpenMediaVault 8. It is installed like any other plugin, from one file.
+OpenMediaVault 8. It is installed from omv-extras, like any other
+plugin, in **System › Plugins**.
 
 ### I run OpenMediaVault on a QNAP. Is there a plugin for its fans and lights?
 
