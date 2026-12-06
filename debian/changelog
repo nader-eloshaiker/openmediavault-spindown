@@ -1,3 +1,11 @@
+openmediavault-spindown (8.0.3) stable; urgency=low
+
+  * The source repository is now
+    https://github.com/nader-eloshaiker/openmediavault-spindown
+    (Vcs fields, copyright and the service's Documentation link).
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sun, 06 Dec 2026 12:00:00 +1100
+
 openmediavault-spindown (8.0.2) stable; urgency=low
 
   * The project website moved to
