@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: openmediavault-spindown
-Source: https://github.com/nader-eloshaiker/omv-spindown-plugin
+Source: https://github.com/nader-eloshaiker/openmediavault-spindown
 
 Files: *
 Copyright: 2026 Nader Eloshaiker

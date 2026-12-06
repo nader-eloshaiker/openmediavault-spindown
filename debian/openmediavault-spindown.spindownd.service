@@ -1,6 +1,6 @@
 [Unit]
 Description=Spin down idle disks that ignore their standby timer (openmediavault-spindown)
-Documentation=https://github.com/nader-eloshaiker/omv-spindown-plugin
+Documentation=https://github.com/nader-eloshaiker/openmediavault-spindown
 ConditionPathExists=/etc/spindownd/spindownd.json
 After=smartctl-hdparm.service
 

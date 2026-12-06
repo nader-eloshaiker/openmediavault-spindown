@@ -26,11 +26,11 @@ runs while any disk has a spindown time.
 6. Spinning disks down and up is a hardware action: tests on a real NAS
    need the owner's consent. Agents never type passwords.
 7. Run `make test` before every build.
-8. **Development happens in `nader-eloshaiker/omv-spindown-plugin`.**
+8. **Development happens in `nader-eloshaiker/openmediavault-spindown`.**
    Work on a branch there, open a pull request and let CI pass; never
    push to its `main`. The omv-extras fork gets one pull request per
    release, and only with the owner's OK. The process is in
-   [MAINTAINING.md](https://github.com/nader-eloshaiker/omv-spindown-plugin/blob/main/MAINTAINING.md).
+   [MAINTAINING.md](https://github.com/nader-eloshaiker/openmediavault-spindown/blob/main/MAINTAINING.md).
 
 ## Layout
 
@@ -41,7 +41,6 @@ runs while any disk has a spindown time.
 | `srv/salt/omv/deploy/spindown/` | writes `/etc/spindownd/spindownd.json`, starts/stops the service |
 | `usr/share/openmediavault/` | RPC (`Spindown`), engine module, workbench pages (Storage › Spin down list + edit form) |
 | `debian/` | packaging; the unit is `openmediavault-spindown.spindownd.service` |
-| `docs/` | redirect from the old website address; the website itself is in [omv-spindown-site](https://github.com/nader-eloshaiker/omv-spindown-site) |
 
 ## Commands
 

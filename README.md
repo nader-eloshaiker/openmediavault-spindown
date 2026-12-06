@@ -1,8 +1,8 @@
 # openmediavault-spindown: make idle hard disks sleep in OpenMediaVault
 
 **[🌐 Project website](https://nader-eloshaiker.github.io/omv-spindown-site/)** ·
-[⬇️ Download](https://github.com/nader-eloshaiker/omv-spindown-plugin/releases/latest) ·
-[🐞 Report a problem](https://github.com/nader-eloshaiker/omv-spindown-plugin/issues) ·
+[⬇️ Download](https://github.com/nader-eloshaiker/openmediavault-spindown/releases/latest) ·
+[🐞 Report a problem](https://github.com/nader-eloshaiker/openmediavault-spindown/issues) ·
 [📝 The story on Medium](https://medium.com/@nader.eloshaiker/your-nas-disks-never-spin-down-a-free-fix-for-openmediavault-and-wd-red-drives-986f95cf27f3)
 
 **Your disks are set to spin down in OpenMediaVault, but they never do?
@@ -56,7 +56,7 @@ the disk is sleeping. Choose *Never* for a disk that should stay awake.
 
 Updates come through **System › Update Management** like any other
 package. Without omv-extras, you can install the `.deb` from the
-[latest release](https://github.com/nader-eloshaiker/omv-spindown-plugin/releases/latest)
+[latest release](https://github.com/nader-eloshaiker/openmediavault-spindown/releases/latest)
 instead: download it to the NAS and, as root, run
 `apt install ./openmediavault-spindown_<version>_all.deb`.
 
@@ -93,7 +93,7 @@ reads or writes.
 ## Build from source
 
 The code, tests and build tools are in the
-[development repository](https://github.com/nader-eloshaiker/omv-spindown-plugin).
+[development repository](https://github.com/nader-eloshaiker/openmediavault-spindown).
 From a clone of it:
 
 ```sh
@@ -104,9 +104,9 @@ make deploy NAS=root@NAS_HOST
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/nader-eloshaiker/omv-spindown-plugin/blob/main/CONTRIBUTING.md) and the
-[code of conduct](https://github.com/nader-eloshaiker/omv-spindown-plugin/blob/main/CODE_OF_CONDUCT.md). Report security problems
-privately: see [SECURITY.md](https://github.com/nader-eloshaiker/omv-spindown-plugin/blob/main/SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/nader-eloshaiker/openmediavault-spindown/blob/main/CONTRIBUTING.md) and the
+[code of conduct](https://github.com/nader-eloshaiker/openmediavault-spindown/blob/main/CODE_OF_CONDUCT.md). Report security problems
+privately: see [SECURITY.md](https://github.com/nader-eloshaiker/openmediavault-spindown/blob/main/SECURITY.md).
 
 ## License
 

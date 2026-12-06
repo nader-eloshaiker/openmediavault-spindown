@@ -7,7 +7,7 @@ fork. This file stays in this repository; it is never sent to the fork.
 
 | Repository | Role |
 |-|-|
-| `nader-eloshaiker/omv-spindown-plugin` (`origin`) | The source. All development happens here: README, issues, GitHub releases. |
+| `nader-eloshaiker/openmediavault-spindown` (`origin`) | The source. All development happens here: README, issues, GitHub releases. |
 | `nader-eloshaiker/omv-spindown-site` | The website, https://nader-eloshaiker.github.io/omv-spindown-site/. Never sent to the fork. |
 | `OpenMediaVault-Plugin-Developers/openmediavault-spindown` (`upstream`) | The omv-extras fork, maintained by Aaron Murray (`ryecoaaron`). omv-extras builds its package from here. We have read access only. |
 
@@ -15,7 +15,7 @@ The fork receives one pull request per release, not one per change, so
 reviewing it stays light for its maintainer.
 
 `gh` picks the `upstream` remote by default in this checkout. Name the
-repository on every `gh` command: `--repo nader-eloshaiker/omv-spindown-plugin`
+repository on every `gh` command: `--repo nader-eloshaiker/openmediavault-spindown`
 for this one, `--repo OpenMediaVault-Plugin-Developers/openmediavault-spindown`
 for the fork.
 
@@ -89,7 +89,7 @@ git cherry main upstream/main     # + lines are missing here, apart from
 git switch -c sync/upstream main
 git cherry-pick <commit>...       # each missing commit, oldest first
 git push -u origin sync/upstream
-gh pr create --repo nader-eloshaiker/omv-spindown-plugin --base main --head sync/upstream
+gh pr create --repo nader-eloshaiker/openmediavault-spindown --base main --head sync/upstream
 ```
 
 Rebase-merge that pull request, so the commits keep their author.

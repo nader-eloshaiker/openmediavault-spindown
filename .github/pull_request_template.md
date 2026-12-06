@@ -16,5 +16,5 @@ Leave out host names, IP addresses and serial numbers. -->
 - [ ] New config fields: version bumped in `debian/changelog` and a confdb
       migration added
 - [ ] Settings in the UI are clicks in plain words, not free-text paths
-- [ ] README and the project website (`docs/index.md`) updated if
+- [ ] README and the website (omv-spindown-site repo) updated if
       behaviour changed

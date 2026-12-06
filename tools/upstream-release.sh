@@ -28,7 +28,7 @@ LICENSE
 .gitattributes
 '
 FORK_REPO=OpenMediaVault-Plugin-Developers/openmediavault-spindown
-OWN_REPO=nader-eloshaiker/omv-spindown-plugin
+OWN_REPO=nader-eloshaiker/openmediavault-spindown
 # Commits by these authors are ours: our release commits on the fork, and
 # the commits that once sent it the whole repository.
 OUR_EMAILS="1904325+nader-eloshaiker@users.noreply.github.com"
