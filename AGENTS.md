@@ -41,6 +41,7 @@ runs while any disk has a spindown time.
 | `srv/salt/omv/deploy/spindown/` | writes `/etc/spindownd/spindownd.json`, starts/stops the service |
 | `usr/share/openmediavault/` | RPC (`Spindown`), engine module, workbench pages (Storage › Spin down list + edit form) |
 | `debian/` | packaging; the unit is `openmediavault-spindown.spindownd.service` |
+| `docs/` | the website (GitHub Pages, https://nader-eloshaiker.github.io/openmediavault-spindown/); never sent to the fork |
 
 ## Commands
 

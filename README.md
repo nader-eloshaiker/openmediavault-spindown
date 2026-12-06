@@ -1,6 +1,6 @@
 # openmediavault-spindown: make idle hard disks sleep in OpenMediaVault
 
-**[🌐 Project website](https://nader-eloshaiker.github.io/omv-spindown-site/)** ·
+**[🌐 Project website](https://nader-eloshaiker.github.io/openmediavault-spindown/)** ·
 [⬇️ Download](https://github.com/nader-eloshaiker/openmediavault-spindown/releases/latest) ·
 [🐞 Report a problem](https://github.com/nader-eloshaiker/openmediavault-spindown/issues) ·
 [📝 The story on Medium](https://medium.com/@nader.eloshaiker/your-nas-disks-never-spin-down-a-free-fix-for-openmediavault-and-wd-red-drives-986f95cf27f3)

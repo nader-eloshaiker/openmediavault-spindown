@@ -7,8 +7,7 @@ fork. This file stays in this repository; it is never sent to the fork.
 
 | Repository | Role |
 |-|-|
-| `nader-eloshaiker/openmediavault-spindown` (`origin`) | The source. All development happens here: README, issues, GitHub releases. |
-| `nader-eloshaiker/omv-spindown-site` | The website, https://nader-eloshaiker.github.io/omv-spindown-site/. Never sent to the fork. |
+| `nader-eloshaiker/openmediavault-spindown` (`origin`) | The source. All development happens here: README, issues, GitHub releases, and the website in `docs/` (GitHub Pages from `main /docs`, https://nader-eloshaiker.github.io/openmediavault-spindown/), which is never sent to the fork. |
 | `OpenMediaVault-Plugin-Developers/openmediavault-spindown` (`upstream`) | The omv-extras fork, maintained by Aaron Murray (`ryecoaaron`). omv-extras builds its package from here. We have read access only. |
 
 The fork receives one pull request per release, not one per change, so
@@ -47,7 +46,7 @@ fork's `main` and makes the paths in `TO_FORK` (at the top of the script)
 match the tag: `debian/`, `srv/`, `usr/`, `images/`, `README.md`,
 `LICENSE`, `.gitignore` and `.gitattributes`. Nothing else goes to the
 fork. The plugins in the omv-extras organisation carry only the package
-and a README; the website, agent docs, tools, tests, CI and the
+and a README; the website (`docs/`), agent docs, tools, tests, CI and the
 contributing files stay here. A new top-level file or folder stays here
 too, until it is added to `TO_FORK`.
 
