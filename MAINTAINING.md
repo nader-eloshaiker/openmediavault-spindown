@@ -29,6 +29,11 @@ for the fork.
 
 ## Releasing
 
+Release only when files the plugin installs change (the daemon, salt,
+RPC, workbench, the unit, maintainer scripts). Changes to links,
+Homepage, Vcs fields, the README or the website wait for the next real
+release; the fork's maintainer asked for this (issue #95, 2026-12-06).
+
 1. In a pull request: add the `debian/changelog` entry (PEP 440,
    `8.0.N`) and merge it.
 2. Tag `main` with `v8.0.N` and push the tag. CI checks the tag against
