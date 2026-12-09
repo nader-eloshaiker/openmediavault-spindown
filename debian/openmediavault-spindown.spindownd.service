@@ -10,9 +10,36 @@ ExecStart=/usr/sbin/spindownd run
 Restart=on-failure
 RestartSec=30
 RuntimeDirectory=spindownd
+UMask=0022
+
+# Sandbox. spindownd reads its config and /sys/block, runs smartctl on the
+# hard disks and writes /run/spindownd (RuntimeDirectory stays writable).
+# smartctl sends ATA commands through SG_IO, which needs CAP_SYS_RAWIO and
+# the sd block devices; nothing else is needed, including the network.
 NoNewPrivileges=yes
-PrivateTmp=yes
+CapabilityBoundingSet=CAP_SYS_RAWIO
+DevicePolicy=closed
+DeviceAllow=block-sd rw
+ProtectSystem=strict
 ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
 
 [Install]
 WantedBy=multi-user.target
