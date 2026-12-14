@@ -1,3 +1,12 @@
+openmediavault-spindown (8.0.5) stable; urgency=low
+
+  * The Spin down page marks a disk "woken by S.M.A.R.T. checks" when
+    S.M.A.R.T. monitors it with power mode Never or Sleep. Those modes
+    spin up a sleeping disk at every check. The page hint says to set
+    the power mode to Standby.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Mon, 14 Dec 2026 21:00:00 +1100
+
 openmediavault-spindown (8.0.4) stable; urgency=low
 
   * The project website is now

@@ -57,16 +57,22 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 			}
 		}
 		$times = $this->spindownTimes();
+		$smartWakes = $this->smartWakes();
 		$rows = [];
 		foreach ($this->hardDisks() as $name => $disk) {
 			$value = $times[$name]['spindowntime'] ?? 0;
 			$seconds = $this->standbySeconds($value);
 			$entry = $watched[$name] ?? NULL;
+			$statusText = $this->statusText($seconds, $entry);
+			if (!is_null($seconds) && in_array($name, $smartWakes, TRUE)) {
+				$statusText = sprintf(gettext("%s · woken by S.M.A.R.T. checks"),
+					$statusText);
+			}
 			$rows[] = array_merge($disk, [
 				"spindowntime" => $value,
 				"sleepafter" => is_null($seconds) ? gettext("Never") :
 					$this->duration($seconds),
-				"statustext" => $this->statusText($seconds, $entry),
+				"statustext" => $statusText,
 				"laststandby" => $entry['last_standby'] ?? NULL,
 				"spindowns" => $entry['spindowns'] ?? 0,
 			]);
@@ -203,6 +209,29 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 			}
 		}
 		return $times;
+	}
+
+	/**
+	 * Disks that smartd spins up at each check: those it monitors while
+	 * its power mode is Never or Sleep, which only skip disks in the deep
+	 * sleep state and not disks in standby, where spindownd puts them.
+	 */
+	private function smartWakes()
+	{
+		$db = \OMV\Config\Database::getInstance();
+		$smart = $db->get("conf.service.smartmontools");
+		if (!$smart->get("enable") ||
+				!in_array($smart->get("powermode"), ["never", "sleep"], TRUE)) {
+			return [];
+		}
+		$names = [];
+		foreach ($db->get("conf.service.smartmontools.device") as $object) {
+			$path = realpath($object->get("devicefile"));
+			if ($object->get("enable") && $path) {
+				$names[] = basename($path);
+			}
+		}
+		return $names;
 	}
 
 	private function statusText($seconds, $entry)
