@@ -54,10 +54,7 @@ The **Status** column then counts down to sleep and shows *Asleep* once
 the disk is sleeping. Choose *Never* for a disk that should stay awake.
 
 Updates come through **System › Update Management** like any other
-package. Without omv-extras, you can install the `.deb` from the
-[latest release](https://github.com/nader-eloshaiker/openmediavault-spindown/releases/latest)
-instead: download it to the NAS and, as root, run
-`apt install ./openmediavault-spindown_<version>_all.deb`.
+package.
 
 ## Still awake?
 
