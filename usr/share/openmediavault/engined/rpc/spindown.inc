@@ -129,7 +129,9 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 	}
 
 	/**
-	 * Rotating disks by kernel name, from sysfs.
+	 * Hard disks by kernel name, from sysfs: rotational and not removable,
+	 * as openmediavault decides. USB sticks and a QNAP's built-in USB module
+	 * often report themselves as rotational, but are removable.
 	 */
 	private function hardDisks()
 	{
@@ -137,7 +139,8 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 		foreach (glob("/sys/block/*") as $path) {
 			$name = basename($path);
 			if (!preg_match('/^(sd|hd)[a-z]+$/', $name) ||
-					trim(@file_get_contents("{$path}/queue/rotational")) !== "1") {
+					trim(@file_get_contents("{$path}/queue/rotational")) !== "1" ||
+					trim(@file_get_contents("{$path}/removable")) === "1") {
 				continue;
 			}
 			$disks[$name] = [

@@ -31,6 +31,7 @@ class FakeDisks:
         self.names = {"/dev/disk/by-id/" + k: v for k, v in names.items()}
         self.io = {v: 100 for v in names.values()}
         self.asleep = set()
+        self.removable = set()
         self.sent = []
         self.result = None
 
@@ -42,6 +43,9 @@ class FakeDisks:
 
     def disk_model(self, name):
         return "MODEL " + name
+
+    def is_removable(self, name):
+        return name in self.removable
 
     def send_standby(self, devicefile):
         self.sent.append(devicefile)
@@ -72,7 +76,8 @@ def make(disks, fake, clock):
          for d, s in disks],
         monotonic=clock, wall=lambda: 1700000000 + clock.t,
         io_count=fake.io_count, disk_model=fake.disk_model,
-        kernel_name=fake.kernel_name, send_standby=fake.send_standby)
+        kernel_name=fake.kernel_name, send_standby=fake.send_standby,
+        is_removable=fake.is_removable)
 
 
 def run(watcher, clock, seconds, step=30):
@@ -175,6 +180,23 @@ class WatchLoop(unittest.TestCase):
         self.assertEqual((disk["device"], disk["state"]), ("sdc", "unknown"))
         run(self.w, self.clock, 600)
         self.assertIn("/dev/disk/by-id/a", self.fake.sent)
+
+    def test_removable_device_left_alone(self):
+        # A USB stick reports itself as rotational; it must never get standby.
+        fake = FakeDisks(a="sda", stick="sdi")
+        fake.removable.add("sdi")
+        clock = Clock()
+        w = make([("a", 600), ("stick", 600)], fake, clock)
+        run(w, clock, 3600)
+        self.assertNotIn("/dev/disk/by-id/stick", fake.sent)
+        self.assertIn("/dev/disk/by-id/a", fake.sent)
+        states = {d["devicefile"]: d["state"] for d in w.status()["disks"]}
+        self.assertEqual(states["/dev/disk/by-id/stick"], "removable")
+        # The by-id link now names a real disk: watched again.
+        fake.names["/dev/disk/by-id/stick"] = "sdj"
+        fake.io["sdj"] = 7
+        run(w, clock, 630)
+        self.assertIn("/dev/disk/by-id/stick", fake.sent)
 
     def test_status_fields(self):
         run(self.w, self.clock, 120)
