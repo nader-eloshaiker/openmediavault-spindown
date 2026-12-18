@@ -64,6 +64,10 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 			$seconds = $this->standbySeconds($value);
 			$entry = $watched[$name] ?? NULL;
 			$statusText = $this->statusText($seconds, $entry);
+			if (!is_null($seconds) && !empty($entry['array'])) {
+				$statusText = sprintf(gettext("%s · sleeps and wakes with %s"),
+					$statusText, implode(", ", $entry['array']));
+			}
 			if (!is_null($seconds) && in_array($name, $smartWakes, TRUE)) {
 				$statusText = sprintf(gettext("%s · woken by S.M.A.R.T. checks"),
 					$statusText);

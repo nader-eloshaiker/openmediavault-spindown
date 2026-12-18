@@ -29,11 +29,21 @@ Removable devices (USB sticks, card readers, a QNAP's built-in USB
 module) are never sent standby, even with a spindown time: many report
 themselves as rotational but are not hard disks.
 
-It never wakes a disk:
+Disks of one array (an md RAID, a ZFS pool, a multi-device btrfs, or
+anything else built on several of them) sleep and wake together. They
+go to sleep together once none of them has been used for the longest
+spindown time among them. When something uses one of them while they
+sleep, the others are woken at once, so that they spin up side by side
+instead of one after another as the array reaches each of them.
+
+It never wakes a disk on its own account:
   - activity comes from /sys/block/<disk>/stat, kernel counters that are
-    read without touching the disk;
+    read without touching the disk; which disks form an array comes from
+    sysfs and udev's database, also without touching them;
   - the standby command is `smartctl -n standby -s standby,now`, which
-    does nothing if the disk is already asleep.
+    does nothing if the disk is already asleep;
+  - the one exception is the array above: a disk is woken, with a single
+    direct read, only because another disk of its array is in use.
 S.M.A.R.T. queries (smartd, temperature monitors) do not show up in the
 counters, so they neither count as activity nor keep a disk awake here.
 
@@ -44,7 +54,9 @@ Sub-commands:
 
 import argparse
 import json
+import mmap
 import os
+import random
 import signal
 import subprocess
 import sys
@@ -54,11 +66,22 @@ import time
 CONFIG_FILE = "/etc/spindownd/spindownd.json"
 STATUS_FILE = "/run/spindownd/status.json"
 SYS_BLOCK = "/sys/block"
+UDEV_DATA = "/run/udev/data"
 POLL_SECONDS = 30
+# How often the disks of a sleeping array are checked for activity, so
+# that the rest of the array can be woken while the first disk spins up.
+WAKE_CHECK_SECONDS = 1
+
+# Filesystem types (as udev's blkid reports them) whose members with the
+# same UUID form one array.
+ARRAY_FS_TYPES = ("linux_raid_member", "zfs_member", "btrfs")
 
 # Fields of /sys/block/<disk>/stat that count completed requests: reads,
 # writes, discards, flushes (older kernels have only the first 11 fields).
 STAT_COUNTERS = (0, 4, 11, 15)
+# Field of /sys/block/<disk>/stat with the requests in flight: a read that
+# waits for a sleeping disk to spin up shows here before it completes.
+STAT_IN_FLIGHT = 8
 
 
 def log(message):
@@ -116,6 +139,61 @@ def io_count(name, sys_block=SYS_BLOCK):
         return None
 
 
+def in_flight(name, sys_block=SYS_BLOCK):
+    """Requests a disk is working on right now (0 if unknown)."""
+    text = read_text(os.path.join(sys_block, name, "stat"))
+    try:
+        return int(text.split()[STAT_IN_FLIGHT])
+    except (AttributeError, IndexError, ValueError):
+        return 0
+
+
+def listdir(path):
+    try:
+        return sorted(os.listdir(path))
+    except OSError:
+        return []
+
+
+def udev_properties(majmin, udev_data=UDEV_DATA):
+    """udev's stored properties (E: lines) of a block device, by major:minor."""
+    props = {}
+    text = read_text(os.path.join(udev_data, "b" + (majmin or ""))) or ""
+    for line in text.splitlines():
+        if line.startswith("E:") and "=" in line:
+            key, _, value = line[2:].partition("=")
+            props[key] = value
+    return props
+
+
+def array_keys(name, sys_block=SYS_BLOCK, udev_data=UDEV_DATA):
+    """What ties a disk to an array, as a set of keys: the devices built on
+    it or its partitions (md RAID, device mapper), followed upwards, and
+    the array UUID udev found on them (md, ZFS pool, btrfs). Disks that
+    share a key belong to one array. Read from sysfs and udev's database
+    only: nothing touches the disk.
+    """
+    keys = set()
+    base = os.path.join(sys_block, name)
+    paths = [base] + [os.path.join(base, p) for p in listdir(base)
+                      if os.path.exists(os.path.join(base, p, "partition"))]
+    seen = set()
+    while paths:
+        path = paths.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        props = udev_properties(read_text(os.path.join(path, "dev")),
+                                udev_data)
+        if props.get("ID_FS_TYPE") in ARRAY_FS_TYPES and \
+                props.get("ID_FS_UUID"):
+            keys.add((props["ID_FS_TYPE"], props["ID_FS_UUID"]))
+        for holder in listdir(os.path.join(path, "holders")):
+            keys.add(("holder", holder))
+            paths.append(os.path.join(sys_block, holder))
+    return keys
+
+
 def disk_model(name, sys_block=SYS_BLOCK):
     return read_text(os.path.join(sys_block, name, "device", "model")) or ""
 
@@ -144,6 +222,27 @@ def send_standby(devicefile):
     return "failed"
 
 
+def wake_disk(name, dev="/dev"):
+    """Spin a sleeping disk up with one direct read of a random block (the
+    disk's cache cannot answer it), in the background so that several
+    disks spin up at the same time. Only for the disks of an array that is
+    already in use."""
+    def read():
+        try:
+            fd = os.open(os.path.join(dev, name), os.O_RDONLY | os.O_DIRECT)
+        except OSError:
+            return
+        try:
+            blocks = os.lseek(fd, 0, os.SEEK_END) // 4096
+            buf = mmap.mmap(-1, 4096)
+            os.preadv(fd, [buf], random.randrange(max(blocks, 1)) * 4096)
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
+    threading.Thread(target=read, daemon=True).start()
+
+
 class Disk:
     """What spindownd knows about one disk."""
 
@@ -162,17 +261,23 @@ class Disk:
         self.state = "unknown"
         self.last_standby = None
         self.spindowns = 0
+        # The disks it sleeps and wakes with, itself included.
+        self.group = [self]
 
     def as_dict(self, now):
+        group = self.group if self.name else [self]
         return {
             "devicefile": self.devicefile,
             "device": self.name,
             "model": self.model,
-            "timeout": self.seconds,
-            "idle": int(now - self.changed_at) if self.name else None,
+            # The time and idle time of its array, which decide its sleep.
+            "timeout": max(d.seconds for d in group),
+            "idle": int(now - max(d.changed_at for d in group))
+            if self.name else None,
             "state": self.state,
             "last_standby": self.last_standby,
             "spindowns": self.spindowns,
+            "array": sorted(d.name for d in group if d is not self),
         }
 
 
@@ -182,7 +287,8 @@ class Watcher:
     def __init__(self, disks, monotonic=time.monotonic, wall=time.time,
                  io_count=io_count, disk_model=disk_model,
                  kernel_name=kernel_name, send_standby=send_standby,
-                 is_removable=is_removable):
+                 is_removable=is_removable, array_keys=array_keys,
+                 in_flight=in_flight, wake_disk=wake_disk):
         self.monotonic = monotonic
         self.wall = wall
         self.io_count = io_count
@@ -190,15 +296,81 @@ class Watcher:
         self.kernel_name = kernel_name
         self.send_standby = send_standby
         self.is_removable = is_removable
+        self.array_keys = array_keys
+        self.in_flight = in_flight
+        self.wake_disk = wake_disk
         now = monotonic()
         self.disks = [Disk(d["devicefile"], d["seconds"], now) for d in disks]
+        self.groups = []
 
     def poll(self):
         now = self.monotonic()
         for disk in self.disks:
-            self.check(disk, now)
+            self.update(disk, now)
+        self.groups = self.find_groups()
+        for group in self.groups:
+            self.decide(group, now)
 
-    def check(self, disk, now):
+    def find_groups(self):
+        """The watched disks, split into arrays (a lone disk is its own)."""
+        watched = [d for d in self.disks
+                   if d.name and d.state not in ("missing", "removable")]
+        owner = {id(d): d for d in watched}
+        group_of = {id(d): [d] for d in watched}
+        by_key = {}
+        for disk in watched:
+            for key in self.array_keys(disk.name):
+                other = by_key.setdefault(key, disk)
+                a, b = group_of[id(disk)], group_of[id(other)]
+                if a is not b:
+                    a.extend(b)
+                    for d in b:
+                        group_of[id(d)] = a
+        groups, seen = [], set()
+        for disk in self.disks:
+            if id(disk) not in owner:
+                disk.group = [disk]
+                continue
+            group = group_of[id(disk)]
+            disk.group = group
+            if id(group) not in seen:
+                seen.add(id(group))
+                groups.append(group)
+        return groups
+
+    def wake_check(self):
+        """Wake the rest of a sleeping array as soon as one of its disks is
+        used. True if it woke something."""
+        now = self.monotonic()
+        woke = False
+        for group in self.groups:
+            if len(group) < 2 or \
+                    not any(d.state == "standby" for d in group):
+                continue
+            used = [d for d in group if self.used(d)]
+            if not used:
+                continue
+            sleeping = [d for d in group
+                        if d.state == "standby" and d not in used]
+            for d in sleeping:
+                self.wake_disk(d.name)
+            for d in group:
+                if d.state == "standby":
+                    d.state = "active"
+                d.changed_at, d.sent_at = now, None
+            if sleeping:
+                log("%s: in use; waking %s with it" % (
+                    ", ".join(d.name for d in used),
+                    ", ".join(d.name for d in sleeping)))
+                woke = True
+        return woke
+
+    def used(self, disk):
+        io = self.io_count(disk.name)
+        return (io is not None and io != disk.io) or \
+            self.in_flight(disk.name) > 0
+
+    def update(self, disk, now):
         name = self.kernel_name(disk.devicefile)
         io = self.io_count(name) if name else None
         if io is None:
@@ -226,31 +398,37 @@ class Watcher:
         if io != disk.io:
             disk.io, disk.changed_at, disk.sent_at = io, now, None
             disk.state = "active"
-            return
-        if now - disk.changed_at < disk.seconds:
+
+    def decide(self, group, now):
+        """Put an array (or a lone disk) to sleep once none of its disks
+        has been used for the longest spindown time among them."""
+        seconds = max(d.seconds for d in group)
+        changed_at = max(d.changed_at for d in group)
+        if now - changed_at < seconds:
             return
         # Idle long enough. Ask again every spindown time while it stays
         # idle: a S.M.A.R.T. query (smartd with power mode Never) can wake
         # a disk without touching the counters. A sleeping disk only gets
         # the power check, which does not wake it.
-        if disk.sent_at is not None and now - disk.sent_at < disk.seconds:
-            return
-        disk.sent_at = now
-        result = self.send_standby(disk.devicefile)
-        if result == "spun_down":
-            disk.state = "standby"
-            disk.last_standby = int(self.wall())
-            disk.spindowns += 1
-            log("%s (%s): idle %d min, spun down" % (
-                disk.name, disk.model or disk.devicefile,
-                (now - disk.changed_at) // 60))
-        elif result == "asleep":
-            disk.state = "standby"
-        else:
-            if disk.state != "failed":
-                log("%s (%s): spin down failed" % (
-                    disk.name, disk.model or disk.devicefile))
-            disk.state = "failed"
+        for disk in group:
+            if disk.sent_at is not None and now - disk.sent_at < seconds:
+                continue
+            disk.sent_at = now
+            result = self.send_standby(disk.devicefile)
+            if result == "spun_down":
+                disk.state = "standby"
+                disk.last_standby = int(self.wall())
+                disk.spindowns += 1
+                log("%s (%s): idle %d min, spun down" % (
+                    disk.name, disk.model or disk.devicefile,
+                    (now - changed_at) // 60))
+            elif result == "asleep":
+                disk.state = "standby"
+            else:
+                if disk.state != "failed":
+                    log("%s (%s): spin down failed" % (
+                        disk.name, disk.model or disk.devicefile))
+                disk.state = "failed"
 
     def status(self):
         now = self.monotonic()
@@ -299,13 +477,29 @@ def cmd_run(args):
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, lambda *_: stop.set())
+    arrays = None
+    next_poll = 0
     while not stop.is_set():
-        watcher.poll()
-        try:
-            write_status(watcher.status(), args.status_file)
-        except OSError as e:
-            log("cannot write %s: %s" % (args.status_file, e))
-        stop.wait(POLL_SECONDS)
+        changed = False
+        if time.monotonic() >= next_poll:
+            watcher.poll()
+            next_poll = time.monotonic() + POLL_SECONDS
+            changed = True
+            now = sorted(sorted(d.name for d in g)
+                         for g in watcher.groups if len(g) > 1)
+            if now != arrays:
+                for names in now:
+                    log("%s: one array, sleep and wake together" %
+                        ", ".join(names))
+                arrays = now
+        elif watcher.wake_check():
+            changed = True
+        if changed:
+            try:
+                write_status(watcher.status(), args.status_file)
+            except OSError as e:
+                log("cannot write %s: %s" % (args.status_file, e))
+        stop.wait(WAKE_CHECK_SECONDS)
     return 0
 
 
@@ -322,11 +516,13 @@ def cmd_status(args):
         print("spindownd is not running")
         return 1
     for disk in status.get("disks", []):
-        print("%-6s %-24s after %3d min  idle %5s  %s" % (
+        array = disk.get("array") or []
+        print(("%-6s %-24s after %3d min  idle %5s  %s" % (
             disk.get("device") or "-", disk.get("model") or disk["devicefile"],
             disk["timeout"] // 60,
             "-" if disk.get("idle") is None else "%dm" % (disk["idle"] // 60),
-            disk["state"]))
+            disk["state"]) + ("  with " + ",".join(array) if array else ""))
+            .rstrip())
     return 0
 
 

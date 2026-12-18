@@ -8,7 +8,7 @@ data:
       - type: info
         dismissible: true
         stateId: 9c41d7e2-3b5a-4f86-a1d0-6e2b8c7f5a93
-        text: _("Choose how long each hard disk may sit idle before it is put to sleep. Select a disk, click <b>Edit</b> and pick a time. A sleeping disk is never woken to check on it, and it wakes by itself the next time something reads or writes it. If a disk's status says <b>woken by S.M.A.R.T. checks</b>, open Storage › S.M.A.R.T. › Settings and set <b>Power mode</b> to <b>Standby</b>.")
+        text: _("Choose how long each hard disk may sit idle before it is put to sleep. Select a disk, click <b>Edit</b> and pick a time. A sleeping disk is never woken to check on it, and it wakes by itself the next time something reads or writes it. The disks of one RAID array or ZFS pool sleep and wake together, after the longest time among them. If a disk's status says <b>woken by S.M.A.R.T. checks</b>, open Storage › S.M.A.R.T. › Settings and set <b>Power mode</b> to <b>Standby</b>.")
     autoReload: 10000
     hasSearchField: false
     limit: 0
