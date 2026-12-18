@@ -15,9 +15,12 @@ runs while any disk has a spindown time.
    "generated with" lines in commits, PRs, code or docs.
 2. **No personal data in the repo**: no IP addresses, host names or serial
    numbers. Use `NAS_HOST`.
-3. **Never wake a sleeping disk**: activity only from `/sys/block/*/stat`;
+3. **Never wake a sleeping disk**: activity only from kernel counters
+   (`/sys/block/*/stat`, an array's md/dm device, a ZFS pool's kstats);
    disk commands only with `smartctl -n standby`. Never poll a disk's
-   state just to display it.
+   state just to display it. The one exception, agreed by the owner: when
+   an array (md RAID, ZFS pool) is already in use, its other sleeping
+   disks are woken at once, so they spin up together (8.0.8).
 4. **Versions are PEP 440** (`8.0.N`; major = OMV major; no `~`). New
    config fields need a version bump and a confdb migration. Defaults live
    only in the datamodel.
