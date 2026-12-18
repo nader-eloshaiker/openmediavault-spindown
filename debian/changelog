@@ -1,3 +1,11 @@
+openmediavault-spindown (8.0.7) stable; urgency=low
+
+  * spindownd runs in a systemd sandbox: no network, a read-only file
+    system apart from /run/spindownd, and only the capability and the
+    disk devices that smartctl needs to send standby.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Fri, 18 Dec 2026 12:00:00 +1100
+
 openmediavault-spindown (8.0.6) stable; urgency=low
 
   * USB sticks, card readers and a QNAP's built-in USB module are no
