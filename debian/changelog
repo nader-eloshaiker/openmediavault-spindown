@@ -1,3 +1,14 @@
+openmediavault-spindown (8.0.8) stable; urgency=low
+
+  * The disks of one array (md RAID, ZFS pool, multi-device btrfs) sleep
+    and wake together. They go to sleep together after the longest
+    spindown time among them. When one of them is used while they sleep,
+    the others are woken at once, so they spin up side by side instead
+    of one after another. The Spin down page shows which disks belong
+    together.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Fri, 18 Dec 2026 23:00:00 +1100
+
 openmediavault-spindown (8.0.7) stable; urgency=low
 
   * spindownd runs in a systemd sandbox: no network, a read-only file
