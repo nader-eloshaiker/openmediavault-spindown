@@ -35,6 +35,7 @@ class FakeDisks:
         self.arrays = {}      # kernel name -> set of array keys
         self.inflight = {}    # kernel name -> requests in flight
         self.woken = []
+        self.pool = {}        # array key -> (requests, in flight)
         self.sent = []
         self.result = None
 
@@ -55,6 +56,9 @@ class FakeDisks:
 
     def in_flight(self, name):
         return self.inflight.get(name, 0)
+
+    def array_activity(self, key):
+        return self.pool.get(key)
 
     def wake_disk(self, name):
         self.woken.append(name)
@@ -91,7 +95,8 @@ def make(disks, fake, clock):
         io_count=fake.io_count, disk_model=fake.disk_model,
         kernel_name=fake.kernel_name, send_standby=fake.send_standby,
         is_removable=fake.is_removable, array_keys=fake.array_keys,
-        in_flight=fake.in_flight, wake_disk=fake.wake_disk)
+        in_flight=fake.in_flight, wake_disk=fake.wake_disk,
+        array_activity=fake.array_activity)
 
 
 def run(watcher, clock, seconds, step=30):
@@ -273,6 +278,34 @@ class Arrays(unittest.TestCase):
         self.assertTrue(self.w.wake_check())
         self.assertEqual(sorted(self.fake.woken), ["sdb", "sdc"])
 
+    def test_wake_on_pool_activity_before_any_disk_answers(self):
+        # ZFS counts the read when it sends it; no disk has answered yet.
+        self.fake.arrays["sda"].add(("zfs_pool", "tank"))
+        self.fake.pool[("zfs_pool", "tank")] = (10, 0)
+        run(self.w, self.clock, 1200)
+        self.assertFalse(self.w.wake_check())
+        self.fake.pool[("zfs_pool", "tank")] = (11, 0)
+        self.assertTrue(self.w.wake_check())
+        self.assertEqual(sorted(self.fake.woken), ["sda", "sdb", "sdc"])
+
+    def test_pool_activity_while_awake_does_not_wake_later(self):
+        self.fake.arrays["sda"].add(("zfs_pool", "tank"))
+        self.fake.pool[("zfs_pool", "tank")] = (10, 0)
+        run(self.w, self.clock, 600)
+        self.fake.pool[("zfs_pool", "tank")] = (50, 0)   # used while awake
+        run(self.w, self.clock, 600)                     # then asleep
+        self.assertFalse(self.w.wake_check())
+        self.assertEqual(self.fake.woken, [])
+
+    def test_wake_on_md_request_in_flight(self):
+        for name in ("sda", "sdb", "sdc"):
+            self.fake.arrays[name].add(("holder", "md0"))
+        self.fake.pool[("holder", "md0")] = (7, 0)
+        run(self.w, self.clock, 1200)
+        self.fake.pool[("holder", "md0")] = (7, 1)
+        self.assertTrue(self.w.wake_check())
+        self.assertEqual(sorted(self.fake.woken), ["sda", "sdb", "sdc"])
+
     def test_lone_disk_never_woken(self):
         run(self.w, self.clock, 1200)
         self.fake.access("sdd")
@@ -361,7 +394,8 @@ class ArrayKeys(unittest.TestCase):
                                         "ID_FS_LABEL": "tank"},
                     partition=True)
         self.device("sda/sda9", "8:9", partition=True)
-        self.assertEqual(self.keys("sda"), {("zfs_member", "1234")})
+        self.assertEqual(self.keys("sda"), {("zfs_member", "1234"),
+                                            ("zfs_pool", "tank")})
 
     def test_md_member_followed_upwards(self):
         self.device("sdb", "8:16")
@@ -379,6 +413,28 @@ class ArrayKeys(unittest.TestCase):
         self.device("sdc", "8:32", {"ID_FS_TYPE": "ext4", "ID_FS_UUID": "y"})
         self.assertEqual(self.keys("sdc"), set())
         self.assertEqual(self.keys("sdz"), set())
+
+    def test_zfs_pool_activity(self):
+        kstat = os.path.join(self.tmp.name, "zfs")
+        os.makedirs(os.path.join(kstat, "tank"))
+        with open(os.path.join(kstat, "tank", "iostats"), "w") as f:
+            f.write("169 1 0x01 26 7072 1 2\nname type data\n"
+                    "trim_bytes_written 4 99\narc_read_count 4 13876\n"
+                    "arc_read_bytes 4 659950080\narc_write_count 4 271\n"
+                    "direct_read_count 4 1\ndirect_write_count 4 2\n")
+        self.assertEqual(spindownd.array_activity(
+            ("zfs_pool", "tank"), self.sys, kstat), (14150, 0))
+        self.assertIsNone(spindownd.array_activity(
+            ("zfs_pool", "none"), self.sys, kstat))
+        self.assertIsNone(spindownd.array_activity(
+            ("zfs_member", "1234"), self.sys, kstat))
+
+    def test_holder_activity(self):
+        os.makedirs(os.path.join(self.sys, "md0"))
+        with open(os.path.join(self.sys, "md0", "stat"), "w") as f:
+            f.write("4 0 0 0 5 0 0 0 2 0 0\n")
+        self.assertEqual(spindownd.array_activity(
+            ("holder", "md0"), self.sys), (9, 2))
 
     def test_in_flight(self):
         os.makedirs(os.path.join(self.sys, "sda"), exist_ok=True)

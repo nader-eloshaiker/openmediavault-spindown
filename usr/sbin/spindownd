@@ -34,7 +34,11 @@ anything else built on several of them) sleep and wake together. They
 go to sleep together once none of them has been used for the longest
 spindown time among them. When something uses one of them while they
 sleep, the others are woken at once, so that they spin up side by side
-instead of one after another as the array reaches each of them.
+instead of one after another as the array reaches each of them. The
+array's own counters show the use first: an md RAID or device-mapper
+device counts a request when it starts, and a ZFS pool counts each read
+that misses its cache when it sends it (a disk's own counters only move
+once it has spun up and answered).
 
 It never wakes a disk on its own account:
   - activity comes from /sys/block/<disk>/stat, kernel counters that are
@@ -67,6 +71,12 @@ CONFIG_FILE = "/etc/spindownd/spindownd.json"
 STATUS_FILE = "/run/spindownd/status.json"
 SYS_BLOCK = "/sys/block"
 UDEV_DATA = "/run/udev/data"
+ZFS_KSTAT = "/proc/spl/kstat/zfs"
+# Per-pool ZFS counters of reads and writes that go to the disks. A read
+# served from the cache (ARC) does not count, and a read counts as soon as
+# ZFS sends it, before a sleeping disk has spun up.
+ZFS_IO_COUNTERS = ("arc_read_count", "arc_write_count",
+                   "direct_read_count", "direct_write_count")
 POLL_SECONDS = 30
 # How often the disks of a sleeping array are checked for activity, so
 # that the rest of the array can be woken while the first disk spins up.
@@ -188,10 +198,38 @@ def array_keys(name, sys_block=SYS_BLOCK, udev_data=UDEV_DATA):
         if props.get("ID_FS_TYPE") in ARRAY_FS_TYPES and \
                 props.get("ID_FS_UUID"):
             keys.add((props["ID_FS_TYPE"], props["ID_FS_UUID"]))
+            if props["ID_FS_TYPE"] == "zfs_member" and \
+                    props.get("ID_FS_LABEL"):
+                keys.add(("zfs_pool", props["ID_FS_LABEL"]))
         for holder in listdir(os.path.join(path, "holders")):
             keys.add(("holder", holder))
             paths.append(os.path.join(sys_block, holder))
     return keys
+
+
+def array_activity(key, sys_block=SYS_BLOCK, zfs_kstat=ZFS_KSTAT):
+    """What the array as a whole is doing, for keys that can tell it before
+    a sleeping member disk has spun up: (requests so far, requests in
+    flight), or None. An md RAID or device-mapper device counts a request
+    when it starts; a ZFS pool counts reads that miss its cache."""
+    kind, name = key
+    if kind == "holder":
+        io = io_count(name, sys_block)
+        return None if io is None else (io, in_flight(name, sys_block))
+    if kind == "zfs_pool":
+        text = read_text(os.path.join(zfs_kstat, name, "iostats"))
+        if text is None:
+            return None
+        total = 0
+        for line in text.splitlines():
+            fields = line.split()
+            if len(fields) == 3 and fields[0] in ZFS_IO_COUNTERS:
+                try:
+                    total += int(fields[2])
+                except ValueError:
+                    pass
+        return (total, 0)
+    return None
 
 
 def disk_model(name, sys_block=SYS_BLOCK):
@@ -261,8 +299,10 @@ class Disk:
         self.state = "unknown"
         self.last_standby = None
         self.spindowns = 0
-        # The disks it sleeps and wakes with, itself included.
+        # The disks it sleeps and wakes with, itself included, and the keys
+        # that tie it to them.
         self.group = [self]
+        self.keys = set()
 
     def as_dict(self, now):
         group = self.group if self.name else [self]
@@ -288,7 +328,8 @@ class Watcher:
                  io_count=io_count, disk_model=disk_model,
                  kernel_name=kernel_name, send_standby=send_standby,
                  is_removable=is_removable, array_keys=array_keys,
-                 in_flight=in_flight, wake_disk=wake_disk):
+                 in_flight=in_flight, wake_disk=wake_disk,
+                 array_activity=array_activity):
         self.monotonic = monotonic
         self.wall = wall
         self.io_count = io_count
@@ -299,6 +340,9 @@ class Watcher:
         self.array_keys = array_keys
         self.in_flight = in_flight
         self.wake_disk = wake_disk
+        self.array_activity = array_activity
+        # Last seen activity of each array key, see array_activity().
+        self.activity = {}
         now = monotonic()
         self.disks = [Disk(d["devicefile"], d["seconds"], now) for d in disks]
         self.groups = []
@@ -310,6 +354,20 @@ class Watcher:
         self.groups = self.find_groups()
         for group in self.groups:
             self.decide(group, now)
+        # What the arrays did up to now is known: only later activity may
+        # wake one.
+        activity = {}
+        for group in self.groups:
+            if len(group) > 1:
+                for key in self.group_keys(group):
+                    value = self.array_activity(key)
+                    if value is not None:
+                        activity[key] = value
+        self.activity = activity
+
+    @staticmethod
+    def group_keys(group):
+        return sorted(set().union(*(d.keys for d in group)))
 
     def find_groups(self):
         """The watched disks, split into arrays (a lone disk is its own)."""
@@ -318,8 +376,11 @@ class Watcher:
         owner = {id(d): d for d in watched}
         group_of = {id(d): [d] for d in watched}
         by_key = {}
+        for disk in self.disks:
+            disk.keys = set()
         for disk in watched:
-            for key in self.array_keys(disk.name):
+            disk.keys = set(self.array_keys(disk.name))
+            for key in disk.keys:
                 other = by_key.setdefault(key, disk)
                 a, b = group_of[id(disk)], group_of[id(other)]
                 if a is not b:
@@ -347,11 +408,19 @@ class Watcher:
             if len(group) < 2 or \
                     not any(d.state == "standby" for d in group):
                 continue
-            used = [d for d in group if self.used(d)]
+            used = [d.name for d in group if self.used(d)]
+            for key in self.group_keys(group):
+                value = self.array_activity(key)
+                if value is None:
+                    continue
+                last = self.activity.get(key)
+                self.activity[key] = value
+                if (last is not None and value[0] != last[0]) or value[1] > 0:
+                    used.append(key[1])
             if not used:
                 continue
             sleeping = [d for d in group
-                        if d.state == "standby" and d not in used]
+                        if d.state == "standby" and d.name not in used]
             for d in sleeping:
                 self.wake_disk(d.name)
             for d in group:
@@ -360,8 +429,7 @@ class Watcher:
                 d.changed_at, d.sent_at = now, None
             if sleeping:
                 log("%s: in use; waking %s with it" % (
-                    ", ".join(d.name for d in used),
-                    ", ".join(d.name for d in sleeping)))
+                    ", ".join(used), ", ".join(d.name for d in sleeping)))
                 woke = True
         return woke
 
