@@ -142,6 +142,14 @@ Yes: [openmediavault-qnap](https://nader-eloshaiker.github.io/openmediavault-qna
 adds quiet fan control, working status and disk LEDs, and buttons on
 QNAP NAS models. It works alongside this plugin.
 
+### Is there a plugin for an NVIDIA graphics card in OpenMediaVault?
+
+Yes: [openmediavault-nvidiamanagement](https://nader-eloshaiker.github.io/openmediavault-nvidiamanagement/)
+shows the card's load, memory and temperature and the programs and
+containers using it, warns before a kernel update leaves the card
+without a driver, and installs NVIDIA's driver with one click. It works
+alongside this plugin.
+
 ### Where can I read more?
 
 How the problem was tracked down, and how the plugin came about:
