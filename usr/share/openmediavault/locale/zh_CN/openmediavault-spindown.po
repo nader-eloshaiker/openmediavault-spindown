@@ -3,13 +3,17 @@
 # This file is distributed under the same license as the openmediavault-spindown package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 # 
+# Translators:
+# songming <by@songming.me>, 2026
+# 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: openmediavault-spindown\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-17 12:10+0000\n"
+"POT-Creation-Date: 2026-12-19 14:11+0000\n"
 "PO-Revision-Date: 2026-11-17 12:11+0000\n"
+"Last-Translator: songming <by@songming.me>, 2026\n"
 "Language-Team: Chinese (China) (https://app.transifex.com/openmediavault-plugin-developers/teams/1854/zh_CN/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -18,125 +22,135 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 msgid "%d h %d min"
-msgstr ""
+msgstr "%d时%d分"
 
 msgid "%d hours"
-msgstr ""
+msgstr "%d小时"
 
 msgid "%d min"
+msgstr "%d分钟"
+
+msgid "%s · sleeps and wakes with %s"
+msgstr ""
+
+msgid "%s · woken by S.M.A.R.T. checks"
 msgstr ""
 
 msgid "1 hour"
-msgstr ""
+msgstr "1小时"
 
 msgid "10 minutes"
-msgstr ""
+msgstr "10分钟"
 
 msgid "2 hours"
-msgstr ""
+msgstr "2小时"
 
 msgid "20 minutes"
-msgstr ""
+msgstr "20分钟"
 
 msgid "3 hours"
-msgstr ""
+msgstr "3小时"
 
 msgid "30 minutes"
-msgstr ""
+msgstr "30分钟"
 
 msgid "4 hours"
-msgstr ""
+msgstr "4小时"
 
 msgid "5 hours"
-msgstr ""
+msgstr "5小时"
 
 msgid "5 hours 30 minutes"
-msgstr ""
+msgstr "5小时30分钟"
 
 msgid "5 minutes"
-msgstr ""
+msgstr "5分钟"
 
 msgid "Asleep"
-msgstr ""
+msgstr "休眠"
 
 msgid "Capacity"
-msgstr ""
+msgstr "容量"
 
 msgid ""
 "Choose how long each hard disk may sit idle before it is put to sleep. "
 "Select a disk, click <b>Edit</b> and pick a time. A sleeping disk is never "
 "woken to check on it, and it wakes by itself the next time something reads "
-"or writes it."
+"or writes it. The disks of one RAID array or ZFS pool sleep and wake "
+"together, after the longest time among them. If a disk's status says "
+"<b>woken by S.M.A.R.T. checks</b>, open Storage › S.M.A.R.T. › Settings and "
+"set <b>Power mode</b> to <b>Standby</b>."
 msgstr ""
 
 msgid "Disk"
-msgstr ""
+msgstr "磁盘"
 
 msgid "Disk spin down"
-msgstr ""
+msgstr "磁盘停转"
 
 msgid "Does not accept the sleep command"
-msgstr ""
+msgstr "不接受休眠命令"
 
 msgid "Edit"
-msgstr ""
+msgstr "编辑"
 
 msgid "Going to sleep"
-msgstr ""
+msgstr "准备休眠"
 
 msgid "Hard disk '%s' not found."
-msgstr ""
+msgstr "硬盘 ‘%s’ 未找到。"
 
 msgid ""
 "How long the disk must go without any reads or writes before it is put to "
 "sleep. This is the same setting as the disk's Spindown time in Storage › "
 "Disks."
 msgstr ""
+"磁盘在进入休眠状态前，必须经历多长时间的无读写操作。此设置与“存储 › 磁盘”页面中磁盘的“停转时间”（Spindown time）设置相同。"
 
 msgid "Idle, sleeps in %s"
-msgstr ""
+msgstr "待机，%s后进入休眠"
 
 msgid "In use"
-msgstr ""
+msgstr "使用中"
 
 msgid "Last slept"
-msgstr ""
+msgstr "上次休眠"
 
 msgid "Model"
-msgstr ""
+msgstr "模式"
 
 msgid "Never"
-msgstr ""
+msgstr "永不"
 
 msgid "Not connected"
-msgstr ""
+msgstr "未连接"
 
 msgid "Not watched yet: apply the pending changes"
-msgstr ""
+msgstr "尚未查看：应用待处理的更改"
 
 msgid "Put to sleep after"
-msgstr ""
+msgstr "在此之后进入休眠"
 
 msgid "Saved. Click Apply to start using the new time."
-msgstr ""
+msgstr "已保存。点击“应用”即可开始使用新的时间。"
 
 msgid "Sleeps after"
-msgstr ""
+msgstr "在此之后休眠"
 
 msgid "Spin down"
-msgstr ""
+msgstr "停转"
 
 msgid "Spin down idle disks that ignore their standby timer."
-msgstr ""
+msgstr "停转那些忽略待机计时器的磁盘。"
 
 msgid "Status"
-msgstr ""
+msgstr "状态"
 
 msgid "Stays awake"
-msgstr ""
+msgstr "保持唤醒"
 
 msgid "Times slept"
-msgstr ""
+msgstr "睡眠次数"
 
 msgid "under a minute"
-msgstr ""
+msgstr "1分钟以内"
