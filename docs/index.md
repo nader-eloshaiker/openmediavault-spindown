@@ -79,9 +79,9 @@ skips disks that are asleep.
 If the disks go to sleep and then wake up as soon as you open the
 Dashboard, it's the **Disk Temperatures** and **S.M.A.R.T. Status**
 widgets: they read every disk once a minute while the page is open.
-This is fixed in openmediavault after 8.9.3, where the widgets leave
-sleeping disks alone and show them as in standby. On 8.9.3 or older,
-remove those two widgets in the Dashboard's settings. The Dashboard
+openmediavault 8.9.4 fixes this: the widgets leave sleeping disks
+alone and show them as in standby. On older versions, remove those two
+widgets in the Dashboard's settings. The Dashboard
 layout is saved per user and per browser, so do it in each browser you
 use. Opening **Storage › S.M.A.R.T. › Devices** or a disk's details still
 wakes the disks, as it reads them on purpose.
