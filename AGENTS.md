@@ -25,8 +25,10 @@ runs while any disk has a spindown time.
    an array (md RAID, ZFS pool) is already in use, its other sleeping
    disks are woken at once, so they spin up together (8.0.8).
 4. **Versions are PEP 440** (`8.0.N`; major = OMV major; no `~`). New
-   config fields need a version bump and a confdb migration. Defaults live
-   only in the datamodel.
+   config fields need a confdb migration named after the next version
+   (the version in `.release-please-manifest.json` plus one in the last
+   place); release-please makes the version bump. Defaults live only in
+   the datamodel.
 5. **No Linux knowledge needed in the UI**: settings are clicks (selects,
    checkboxes), in plain words; never free-text device paths or values.
 6. Spinning disks down and up is a hardware action: tests on a real NAS
@@ -37,6 +39,21 @@ runs while any disk has a spindown time.
    push to its `main`. The omv-extras fork gets one pull request per
    release, and only with the owner's OK. The process is in
    [MAINTAINING.md](https://github.com/nader-eloshaiker/openmediavault-spindown/blob/main/MAINTAINING.md).
+9. **Releases come from release-please**
+   ([MAINTAINING.md](MAINTAINING.md)). Title every pull request as a
+   conventional commit (`feat:`, `fix(scope):`, `docs:`, `test:`, `ci:`,
+   `chore:` ...): it is squash-merged under that title, and the CI job
+   `pr-title` refuses any other. Only `feat:` and `fix:` (and `perf:`,
+   `revert:`) make a release, and their titles become the release notes,
+   so write them for the NAS owner; give a change that leaves the
+   installed package as it was another type. Never bump the version,
+   write `CHANGELOG.md` or a `debian/changelog` entry, edit
+   `.release-please-manifest.json` or `version.txt`, or push a tag by
+   hand: release-please's pull request `chore: release <version>`
+   carries all of them, and merging it releases, with the owner's OK. CI
+   releases only a tag on a commit of `main`. After the release, the
+   omv-extras fork gets its pull request from `tools/upstream-release.sh
+   v<version>`, also only with the owner's OK.
 
 ## Layout
 
