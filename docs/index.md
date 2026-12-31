@@ -149,6 +149,14 @@ number of start/stop cycles. A disk that sleeps a few times a day is
 fine. If a disk keeps waking up every few minutes, choose a longer time
 for it, or *Never*.
 
+### I removed a disk. Why does the log still mention it?
+
+OMV keeps the settings of a disk after it is removed, including its
+spindown time, so the plugin keeps an eye out for it and logs it once
+as *not connected* when it starts. It does no harm. To clean it up,
+open **Storage › Spin down**, where the old disk is listed as
+*Not connected*, select it and click **Delete**, then apply the change.
+
 ### Which versions of OpenMediaVault does it work with?
 
 OpenMediaVault 8. It is installed from omv-extras, like any other

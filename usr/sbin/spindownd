@@ -443,7 +443,7 @@ class Watcher:
         io = self.io_count(name) if name else None
         if io is None:
             if disk.state != "missing":
-                log("%s: not found" % disk.devicefile)
+                log("%s: not connected, ignored until it is back" % disk.devicefile)
             disk.name, disk.io, disk.state = None, None, "missing"
             disk.changed_at, disk.sent_at = now, None
             return
