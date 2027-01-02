@@ -6,7 +6,6 @@
 ### Bug fixes
 
 * update the translations, from omv-extras ([def33a7](https://github.com/nader-eloshaiker/openmediavault-spindown/commit/def33a7c144e2ee8b116c7678a2471a6af4800cc))
-* update the translations, from omv-extras ([49e0e78](https://github.com/nader-eloshaiker/openmediavault-spindown/commit/49e0e782730871c39a2a5fc5268dd0a86dbded55))
 
 ## [8.0.9](https://github.com/nader-eloshaiker/openmediavault-spindown/compare/v8.0.8...v8.0.9) (2027-01-02)
 
