@@ -89,6 +89,14 @@ layout is saved per user and per browser, so do it in each browser you
 use. Opening **Storage › S.M.A.R.T. › Devices** or a disk's details still
 wakes the disks, as it reads them on purpose.
 
+If you use Btrfs with shared folder snapshots, the snapshot cleanup
+can wake the disks. On openmediavault 8.8.1 to 8.9.5 it reads the
+disks to list the snapshots each time it runs; 8.9.6 fixes most of
+this. Deleting a snapshot that has expired still wakes the disks, as
+it writes to them. The snapshot schedule and the retention settings
+of the shared folder decide when that happens: fewer snapshots mean
+fewer deletions, and fewer wake-ups.
+
 ## How it works
 
 The time you choose is stored as the disk's *Spindown time*, the same
