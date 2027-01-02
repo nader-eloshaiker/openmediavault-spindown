@@ -154,7 +154,7 @@ jobs:
           fi
           latest=true
           [ "$prerelease" = true ] && latest=false
-          assets=$(ls dist/*.deb dist/SHA256SUMS 2>/dev/null)
+          assets=$(ls dist/*.deb)
           # The list holds drafts; the by-tag lookup does not.
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
             --jq "[.[] | select(.tag_name == \"$GITHUB_REF_NAME\")][0].id // empty")
