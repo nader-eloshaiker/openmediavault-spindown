@@ -29,4 +29,17 @@
 			}
 		}
 	}
+},{
+	"type": "rpc",
+	"id": "rpc.spindown.deletedisk",
+	"params": {
+		"type": "object",
+		"properties": {
+			"devicefile": {
+				"type": "string",
+				"format": "devicefile",
+				"required": true
+			}
+		}
+	}
 }]

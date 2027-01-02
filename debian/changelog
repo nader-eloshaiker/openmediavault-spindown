@@ -1,3 +1,18 @@
+openmediavault-spindown (8.0.10) stable; urgency=low
+
+  * Update the translations, from omv-extras.
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Sat, 02 Jan 2027 07:15:38 +0000
+
+openmediavault-spindown (8.0.9) stable; urgency=low
+
+  * List a removed disk as "Not connected" on the Spin down page, with a
+    Delete button that removes its old spindown setting.
+  * Log a removed disk once, as "not connected, ignored until it is back",
+    instead of "not found".
+
+ -- Nader Eloshaiker <1904325+nader-eloshaiker@users.noreply.github.com>  Fri, 01 Jan 2027 01:00:00 +0000
+
 openmediavault-spindown (8.0.8) stable; urgency=low
 
   * The disks of one array (md RAID, ZFS pool, multi-device btrfs) sleep
