@@ -8,13 +8,13 @@ data:
       - type: info
         dismissible: true
         stateId: 9c41d7e2-3b5a-4f86-a1d0-6e2b8c7f5a93
-        text: _("Choose how long each hard disk may sit idle before it is put to sleep. Select a disk, click <b>Edit</b> and pick a time. A sleeping disk is never woken to check on it, and it wakes by itself the next time something reads or writes it. The disks of one RAID array or ZFS pool sleep and wake together, after the longest time among them. If a disk's status says <b>woken by S.M.A.R.T. checks</b>, open Storage › S.M.A.R.T. › Settings and set <b>Power mode</b> to <b>Standby</b>.")
+        text: _("Choose how long each hard disk may sit idle before it is put to sleep. Select a disk, click <b>Edit</b> and pick a time. A sleeping disk is never woken to check on it, and it wakes by itself the next time something reads or writes it. The disks of one RAID array or ZFS pool sleep and wake together, after the longest time among them. If a disk's status says <b>woken by S.M.A.R.T. checks</b>, open Storage › S.M.A.R.T. › Settings and set <b>Power mode</b> to <b>Standby</b>. A disk that was removed but still has a spindown time is listed as <b>Not connected</b>. Select it and click <b>Delete</b> to remove its setting.")
     autoReload: 10000
     hasSearchField: false
     limit: 0
     selectionType: single
     stateId: 4b8e2f61-6a3d-4c1e-9f27-5d0b7a9c3e14
-    rowId: device
+    rowId: devicefile
     store:
       proxy:
         service: Spindown
@@ -46,6 +46,24 @@ data:
         flexGrow: 1
     actions:
       - template: edit
+        enabledConstraints:
+          constraint:
+            - operator: falsy
+              arg0:
+                prop: missing
         execute:
           type: url
           url: "/storage/spindown/edit/{{ _selected[0].devicefile | encodeuricomponent }}"
+      - template: delete
+        enabledConstraints:
+          constraint:
+            - operator: truthy
+              arg0:
+                prop: missing
+        execute:
+          type: request
+          request:
+            service: Spindown
+            method: deleteDisk
+            params:
+              devicefile: "{{ devicefile }}"

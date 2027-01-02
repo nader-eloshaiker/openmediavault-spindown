@@ -37,6 +37,7 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 		$this->registerMethod("getDisks");
 		$this->registerMethod("getDisk");
 		$this->registerMethod("setDisk");
+		$this->registerMethod("deleteDisk");
 	}
 
 	/**
@@ -79,7 +80,26 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 				"statustext" => $statusText,
 				"laststandby" => $entry['last_standby'] ?? NULL,
 				"spindowns" => $entry['spindowns'] ?? 0,
+				"missing" => FALSE,
 			]);
+		}
+		// Disks that were removed but keep their spindown time: OMV keeps
+		// their Storage > Disks settings, and lists them nowhere else.
+		foreach ($this->removedDisks() as $object) {
+			$seconds = $this->standbySeconds($object->get("spindowntime"));
+			$rows[] = [
+				"device" => "",
+				"devicefile" => $object->get("devicefile"),
+				"model" => $this->removedDiskName($object->get("devicefile")),
+				"size" => 0,
+				"writecache" => FALSE,
+				"spindowntime" => $object->get("spindowntime"),
+				"sleepafter" => $this->duration($seconds),
+				"statustext" => gettext("Not connected"),
+				"laststandby" => NULL,
+				"spindowns" => 0,
+				"missing" => TRUE,
+			];
 		}
 		return $rows;
 	}
@@ -130,6 +150,59 @@ class OMVRpcServiceSpindown extends \OMV\Rpc\ServiceAbstract
 		}
 		$settings['spindowntime'] = $params['spindowntime'];
 		return \OMV\Rpc\Rpc::call("DiskMgmt", "setHdParm", $settings, $context);
+	}
+
+	/**
+	 * Delete the Storage > Disks settings of a disk that is no longer
+	 * connected, so that its spindown time is no longer watched.
+	 */
+	public function deleteDisk($params, $context)
+	{
+		$this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+		$this->validateMethodParams($params, "rpc.spindown.deletedisk");
+		$db = \OMV\Config\Database::getInstance();
+		$deleted = 0;
+		foreach ($this->removedDisks() as $object) {
+			if ($object->get("devicefile") === $params['devicefile']) {
+				$db->delete($object);
+				$deleted++;
+			}
+		}
+		if ($deleted == 0) {
+			throw new \OMV\Exception(
+				gettext("No settings of a removed disk '%s' found."),
+				$params['devicefile']);
+		}
+	}
+
+	/**
+	 * Storage > Disks settings with a spindown time whose disk is gone.
+	 */
+	private function removedDisks()
+	{
+		$db = \OMV\Config\Database::getInstance();
+		$objects = [];
+		foreach ($db->get("conf.system.hdparm") as $object) {
+			if (!realpath($object->get("devicefile")) &&
+					!is_null($this->standbySeconds(
+						$object->get("spindowntime")))) {
+				$objects[] = $object;
+			}
+		}
+		return $objects;
+	}
+
+	/**
+	 * Model and serial number from a /dev/disk/by-id name, e.g.
+	 * ata-WDC_WD40EFZX-68AWUN0_WD-XXXX gives "WDC WD40EFZX-68AWUN0 (WD-XXXX)".
+	 */
+	private function removedDiskName($devicefile)
+	{
+		$base = basename($devicefile);
+		if (preg_match('/^ata-(.+)_([^_]+)$/', $base, $m)) {
+			return sprintf("%s (%s)", str_replace("_", " ", $m[1]), $m[2]);
+		}
+		return $base;
 	}
 
 	/**

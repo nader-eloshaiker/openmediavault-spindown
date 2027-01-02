@@ -185,6 +185,18 @@ class WatchLoop(unittest.TestCase):
         run(self.w, self.clock, 600)
         self.assertEqual(self.w.status()["disks"][0]["state"], "failed")
 
+    def test_missing_disk_logged_once(self):
+        del self.fake.names["/dev/disk/by-id/a"]
+        lines = []
+        spindownd.log = lines.append
+        try:
+            run(self.w, self.clock, 3600)
+        finally:
+            spindownd.log = lambda message: None
+        missing = [line for line in lines if "/dev/disk/by-id/a" in line]
+        self.assertEqual(missing, [
+            "/dev/disk/by-id/a: not connected, ignored until it is back"])
+
     def test_missing_disk_then_back(self):
         del self.fake.names["/dev/disk/by-id/a"]
         run(self.w, self.clock, 900)

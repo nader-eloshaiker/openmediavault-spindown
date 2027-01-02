@@ -68,7 +68,7 @@ msgstr ""
 msgid "Capacity"
 msgstr ""
 
-msgid "Choose how long each hard disk may sit idle before it is put to sleep. Select a disk, click <b>Edit</b> and pick a time. A sleeping disk is never woken to check on it, and it wakes by itself the next time something reads or writes it. The disks of one RAID array or ZFS pool sleep and wake together, after the longest time among them. If a disk's status says <b>woken by S.M.A.R.T. checks</b>, open Storage › S.M.A.R.T. › Settings and set <b>Power mode</b> to <b>Standby</b>."
+msgid "Choose how long each hard disk may sit idle before it is put to sleep. Select a disk, click <b>Edit</b> and pick a time. A sleeping disk is never woken to check on it, and it wakes by itself the next time something reads or writes it. The disks of one RAID array or ZFS pool sleep and wake together, after the longest time among them. If a disk's status says <b>woken by S.M.A.R.T. checks</b>, open Storage › S.M.A.R.T. › Settings and set <b>Power mode</b> to <b>Standby</b>. A disk that was removed but still has a spindown time is listed as <b>Not connected</b>. Select it and click <b>Delete</b> to remove its setting."
 msgstr ""
 
 msgid "Disk"
@@ -108,6 +108,9 @@ msgid "Never"
 msgstr ""
 
 msgid "Not connected"
+msgstr ""
+
+msgid "No settings of a removed disk '%s' found."
 msgstr ""
 
 msgid "Not watched yet: apply the pending changes"
